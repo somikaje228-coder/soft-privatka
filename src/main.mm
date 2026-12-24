@@ -20,4 +20,31 @@ __attribute__((constructor))
 static void onLoad() {
     dispatch_async(dispatch_get_global_queue(0, 0), ^{
         if (!waitForIl2Cpp()) return;
-        il2
+        il2cpp::init();
+        usleep(500000);
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            UIWindow* mainWin = UIApplication.sharedApplication.windows.firstObject;
+            CGRect frame = mainWin ? mainWin.bounds : UIScreen.mainScreen.bounds;
+
+            OverlayWindow* overlay = [[OverlayWindow alloc] initWithFrame:frame];
+            overlay.windowLevel = UIWindowLevelAlert + 1;
+            overlay.backgroundColor = [UIColor clearColor];
+            overlay.hidden = NO;
+
+            UIViewController* vc = [UIViewController new];
+            vc.view = [[OverlayView alloc] initWithFrame:frame];
+            vc.view.backgroundColor = [UIColor clearColor];
+            overlay.rootViewController = vc;
+
+            g_initialized = true;
+
+            NSTimer* timer = [NSTimer scheduledTimerWithTimeInterval:1.0/60.0
+                repeats:YES block:^(NSTimer* t) {
+                if (!g_initialized) return;
+                [overlay.rootViewController.view setNeedsDisplay];
+            }];
+            (void)timer;
+        });
+    });
+}
